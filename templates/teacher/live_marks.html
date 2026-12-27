@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% load static i18n_tags %}
+{% block title %}{{ t.live_marks_title }}{% if test %} — {{ test|localized_title:lang }}{% endif %}{% endblock %}
+
+{% block content %}
+{% if no_setup %}
+  <div class="ui-card text-center py-5">
+    <i class="bi bi-exclamation-triangle text-warning fs-1 mb-2 d-block"></i>
+    <h2 class="h5 fw-bold">{{ t.no_data }}</h2>
+    <p class="text-muted small mb-0">Please create at least one Practice Test and Subject first.</p>
+  </div>
+{% else %}
+<div class="page-header">
+  <div>
+    <div class="d-flex align-items-center flex-wrap gap-2">
+      <h1 class="page-title">{{ t.live_marks_title }}</h1>
+      <span id="liveStatusPill" class="live-status-pill">
+        <span class="live-dot"></span>
+        <span>{{ t.live_badge }}</span>
+      </span>
+      <span id="liveLastSync" class="small text-muted"></span>
+    </div>
+    <p class="page-subtitle">{{ t.live_marks_subtitle }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <button type="button" class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#bulkStudentsModal">
+      <i class="bi bi-people-fill me-1"></i>{{ t.live_bulk_btn }}
+    </button>
+    <a href="{% url 'live_marks_export_csv' %}?test={{ test.id }}&subject={{ selected_mode }}{% if division %}&division={{ division }}{% endif %}"
+       id="liveExportCsvBtn" class="btn btn-outline-primary btn-sm fw-semibold">
+      <i class="bi bi-download me-1"></i>{{ t.live_export_csv }}
+    </a>
+    <a href="{% url 'marks_entry' test.id %}{% if division %}?division={{ division }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-table me-1"></i>{{ t.live_switch_to_classic }}
+    </a>
+    <button type="button" class="btn btn-outline-dark btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i>{{ t.print_report }}
+    </button>
+  </div>
+</div>
+
+<!-- Teacher Identity Bar -->
+<div class="ui-card py-3 px-3 mb-3 teacher-identity-bar">
+  <div class="row g-2 align-items-center">
+    <div class="col-md-5 col-lg-5">
+      <label for="liveTeacherNameInput" class="form-label small fw-bold mb-1 text-primary">
+        <i class="bi bi-person-badge-fill me-1"></i>{{ t.live_teacher_name_label }}
+      </label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white"><i class="bi bi-pen"></i></span>
+        <input type="text"
+               id="liveTeacherNameInput"
+               class="form-control fw-semibold"
+               value="{{ teacher_name }}"
+               placeholder="{{ t.live_teacher_name_placeholder }}"
+               maxlength="150">
+        <button type="button" id="saveTeacherNameBtn" class="btn btn-primary fw-semibold">
+          <i class="bi bi-check2 me-1"></i>{{ t.save }}
+        </button>
+      </div>
+    </div>
+    <div class="col-md-4 col-lg-4 pt-md-4">
+      <div class="form-check form-check-inline mb-0 small">
+        <input class="form-check-input" type="checkbox" id="updateTeacherProfileChk">
+        <label class="form-check-label text-muted" for="updateTeacherProfileChk">{{ t.live_update_profile }}</label>
+      </div>
+      <div id="teacherNameStatus" class="small fw-semibold mt-1"></div>
+    </div>
+    <div class="col-md-3 col-lg-3 text-md-end pt-md-3">
+      <div class="small text-muted">{{ t.live_progress }}</div>
+      <div class="d-flex align-items-center justify-content-md-end gap-2 mt-1">
+        <div class="progress flex-grow-1" style="height:10px;max-width:140px;">
+          <div id="liveProgressBar" class="progress-bar bg-success" role="progressbar" style="width:0%;"></div>
+        </div>
+        <strong id="liveProgressText" class="small text-nowrap">0 / {{ total_student_count }}</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Live KPIs -->
+<div class="row g-2 mb-3">
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-blue" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-people-fill"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.total_students }}</div>
+        <div class="kpi-value" id="kpiTotal" style="font-size:1.25rem;">{{ total_student_count }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-green" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-check-circle-fill"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.status_evaluated }}</div>
+        <div class="kpi-value text-success" id="kpiEvaluated" style="font-size:1.25rem;">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-amber" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-person-x-fill"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.status_absent }}</div>
+        <div class="kpi-value text-warning" id="kpiAbsent" style="font-size:1.25rem;">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-slate" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.status_pending }}</div>
+        <div class="kpi-value text-secondary" id="kpiPending" style="font-size:1.25rem;">0</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-sky" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-calculator"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.live_average }}</div>
+        <div class="kpi-value text-primary" id="kpiAvg" style="font-size:1.25rem;">—</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="kpi-card py-2 px-3">
+      <div class="kpi-icon kpi-indigo" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-trophy-fill"></i></div>
+      <div>
+        <div class="kpi-label">{{ t.live_highest }} / {{ t.live_lowest }}</div>
+        <div class="kpi-value" id="kpiHighLow" style="font-size:1.12rem;">—</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Test, Subject & Filter Toolbar -->
+<div class="ui-card py-2 px-3 mb-3 no-print">
+  <div class="d-flex flex-wrap gap-1 mb-2 pb-2 border-bottom">
+    {% for at in all_tests %}
+      <a href="{% url 'live_marks' %}?test={{ at.id }}&subject={{ selected_mode }}{% if division %}&division={{ division }}{% endif %}"
+         class="btn btn-sm {% if at.id == test.id %}btn-primary fw-semibold{% else %}btn-outline-secondary{% endif %}">
+        {{ at|localized_title:lang }}{% if at.is_locked %} <i class="bi bi-lock-fill ms-1"></i>{% endif %}
+      </a>
+    {% endfor %}
+  </div>
+
+  <div class="row g-2 align-items-center">
+    <div class="col-md-5 col-lg-4">
+      <select id="liveSubjectSelect" class="form-select form-select-sm fw-semibold">
+        {% for s in subjects %}
+          <option value="{{ s.id }}" {% if selected_mode == s.id|stringformat:"s" %}selected{% endif %}>
+            {{ s.name }} (/ {{ s.max_display }})
+          </option>
+        {% endfor %}
+        <option value="all" {% if selected_mode == 'all' %}selected{% endif %}>{{ t.live_all_subjects }}</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-lg-3">
+      <select id="liveStatusFilter" class="form-select form-select-sm">
+        <option value="all">{{ t.live_all_status }}</option>
+        <option value="pending">{{ t.status_pending }}</option>
+        <option value="evaluated">{{ t.status_evaluated }}</option>
+        <option value="absent">{{ t.status_absent }}</option>
+      </select>
+    </div>
+    <div class="col-md-4 col-lg-5">
+      <div class="input-group input-group-sm">
+        <span class="input-group-text"><i class="bi bi-search"></i></span>
+        <input type="text" id="liveSearchInput" class="form-control" placeholder="{{ t.live_jump_roll }}">
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if test.is_locked %}
+  <div class="alert alert-warning d-flex align-items-center justify-content-between flex-wrap gap-2 shadow-sm border-0">
+    <div><i class="bi bi-lock-fill me-2"></i>{{ t.locked_notice }}</div>
+    <form method="post" action="{% url 'test_reopen' test.id %}" class="m-0">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit" class="btn btn-warning btn-sm fw-semibold"><i class="bi bi-unlock me-1"></i>{{ t.reopen_results }}</button>
+    </form>
+  </div>
+{% else %}
+  <div class="alert alert-info py-2 px-3 small border-0 shadow-sm mb-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+    <span><i class="bi bi-lightning-charge-fill me-1"></i>{{ t.live_keyboard_hint }}</span>
+    <span class="fw-semibold" id="kpiPassRateWrap">{{ t.live_pass_rate }}: <strong id="kpiPassRate">—</strong></span>
+  </div>
+{% endif %}
+
+<!-- Live Roll-Number-Wise Marks Table -->
+<div class="ui-card p-0 overflow-hidden mb-3">
+  <div class="table-responsive live-table-wrap">
+    <table class="table-ssc live-marks-table mb-0" id="liveMarksTable">
+      <thead id="liveTableHead">
+        {% if selected_mode != 'all' %}
+          <tr>
+            <th class="sticky-col text-center" style="width:74px;">{{ t.roll_number }}</th>
+            <th style="min-width:210px;">{{ t.student_name }} <span class="fw-normal text-muted small">({{ t.live_name_hint }})</span></th>
+            <th class="text-center" style="min-width:140px;">
+              {{ selected_subject|localized_name:lang }}
+              <span class="text-muted fw-normal" id="singleSubjMaxLabel"></span>
+            </th>
+            <th class="text-center no-print" style="width:120px;">{{ t.actions }}</th>
+            <th class="text-center" style="width:82px;">{{ t.percentage }}</th>
+            <th class="text-center" style="width:110px;">{{ t.status }}</th>
+            <th style="min-width:165px;">{{ t.live_entered_by }}</th>
+          </tr>
+        {% else %}
+          <tr>
+            <th class="sticky-col text-center" style="width:68px;">{{ t.roll_number }}</th>
+            <th style="min-width:180px;">{{ t.student_name }}</th>
+            {% for s in subjects %}
+              <th class="text-center">
+                <div>{{ s.short_name }}</div>
+                <div class="small fw-normal text-muted">/ {{ s.max_display }}</div>
+              </th>
+            {% endfor %}
+            <th class="text-center">{{ t.total }}</th>
+            <th class="text-center">{{ t.percentage }}</th>
+            <th class="text-center">{{ t.status }}</th>
+          </tr>
+        {% endif %}
+      </thead>
+      <tbody id="liveTableBody">
+        <tr><td colspan="14" class="text-center text-muted py-4">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Live Distribution Chart & Activity Feed -->
+<div class="row g-3 no-print">
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="h6 fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-1"></i>{{ t.live_distribution }}</h2>
+      <div style="position:relative;height:240px;">
+        <canvas id="liveDistChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h6 fw-bold mb-0"><i class="bi bi-activity text-success me-1"></i>{{ t.live_recent_activity }}</h2>
+        <span class="badge bg-success-subtle text-success-emphasis small">{{ t.live_badge }}</span>
+      </div>
+      <div id="liveActivityFeed" class="live-activity-feed">
+        <div class="text-muted small text-center py-4">{{ t.live_no_activity }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bulk Generate Students Modal (1–60) -->
+<div class="modal fade" id="bulkStudentsModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="bulkStudentsForm">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold"><i class="bi bi-people-fill text-success me-2"></i>{{ t.live_bulk_title }}</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-muted mb-3">{{ t.live_bulk_desc }}</p>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">{{ t.live_start_roll }}</label>
+              <input type="number" id="bulkStartRoll" class="form-control" min="1" max="200" value="1" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">{{ t.live_end_roll }}</label>
+              <input type="number" id="bulkEndRoll" class="form-control" min="1" max="200" value="60" required>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">{{ t.class_name }}</label>
+              <input type="text" id="bulkClassName" class="form-control" value="10" required>
+            </div>
+            <input type="hidden" id="bulkDivision" value="A">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">{{ t.live_default_password }}</label>
+              <input type="text" id="bulkPassword" class="form-control" value="student123" minlength="6" required>
+            </div>
+          </div>
+          <div id="bulkStudentsMsg" class="mt-3 small fw-semibold"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ t.cancel }}</button>
+          <button type="submit" id="bulkSubmitBtn" class="btn btn-success btn-sm fw-bold">
+            <i class="bi bi-plus-circle me-1"></i>{{ t.live_generate_now }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Embedded CSRF & Bootstrap Data -->
+<form class="d-none">{% csrf_token %}</form>
+<script id="liveInitialPayload" type="application/json">{{ initial_payload_json|safe }}</script>
+<script id="liveSubjectsData" type="application/json">{{ subjects_json|safe }}</script>
+<script>
+  window.LIVE_MARKS_CONFIG = {
+    testId: {{ test.id }},
+    mode: "{{ selected_mode|escapejs }}",
+    division: "",
+    showDivision: false,
+    isLocked: {{ test.is_locked|yesno:"true,false" }},
+    lang: "{{ lang|escapejs }}",
+    urls: {
+      page: "{% url 'live_marks' %}",
+      state: "{% url 'live_marks_state' %}",
+      saveMark: "{% url 'live_marks_save_mark' %}",
+      saveStudentName: "{% url 'live_marks_save_student_name' %}",
+      saveTeacherName: "{% url 'live_marks_save_teacher_name' %}",
+      bulkStudents: "{% url 'live_marks_bulk_students' %}",
+      exportCsv: "{% url 'live_marks_export_csv' %}"
+    },
+    labels: {
+      saving: "{{ t.live_saving|escapejs }}",
+      saved: "{{ t.live_saved|escapejs }}",
+      syncError: "{{ t.live_sync_error|escapejs }}",
+      lastSynced: "{{ t.live_last_synced|escapejs }}",
+      pending: "{{ t.status_pending|escapejs }}",
+      evaluated: "{{ t.status_evaluated|escapejs }}",
+      absent: "{{ t.status_absent|escapejs }}",
+      partial: "{{ t.status_partial|escapejs }}",
+      abShort: "{{ t.live_mark_ab|escapejs }}",
+      clear: "{{ t.live_clear|escapejs }}",
+      noData: "{{ t.no_data|escapejs }}",
+      noActivity: "{{ t.live_no_activity|escapejs }}",
+      teacherRequired: "{{ t.live_teacher_name_required|escapejs }}",
+      teacherSaved: "{{ t.live_teacher_name_saved|escapejs }}",
+      studentNamePlaceholder: "{{ t.live_student_name_placeholder|escapejs }}",
+      divisionPrefix: "{{ t.division|escapejs }}"
+    }
+  };
+</script>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if not no_setup %}
+<script src="{% static 'js/live_marks.js' %}"></script>
+{% endif %}
+{% endblock %}

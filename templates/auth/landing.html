@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.app_title }}{% endblock %}
+
+{% block public_content %}
+<div class="hero-landing mb-4">
+  <div class="row align-items-center g-4 position-relative" style="z-index:1;">
+    <div class="col-lg-8">
+      <span class="badge rounded-pill px-3 py-2 mb-3" style="background:rgba(255,255,255,0.18);font-weight:600;">
+        <i class="bi bi-award-fill me-1"></i> {{ t.welcome_badge }}
+      </span>
+      <h1 class="display-6 fw-extrabold mb-3">{{ t.welcome_heading }}</h1>
+      <p class="lead mb-4 opacity-90" style="font-size:1.05rem;">{{ t.welcome_desc }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'student_login' %}" class="btn btn-light btn-lg fw-bold text-primary px-4 shadow-sm">
+          <i class="bi bi-person-badge-fill me-2"></i>{{ t.enter_student_portal }}
+        </a>
+        <a href="{% url 'teacher_login' %}?next={% url 'live_marks' %}" class="btn btn-outline-light btn-lg fw-semibold px-4">
+          <i class="bi bi-lightning-charge-fill me-2"></i>{{ t.live_open_portal }}
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-4 text-center d-none d-lg-block">
+      <div class="p-4 rounded-4" style="background:rgba(255,255,255,0.12);backdrop-filter:blur(6px);">
+        <i class="bi bi-graph-up-arrow" style="font-size:4.2rem;"></i>
+        <div class="mt-2 fw-bold fs-5">{{ school_display_name }}</div>
+        {% if active_academic_year %}
+          <div class="small opacity-75">{{ t.academic_year }}: {{ active_academic_year.name }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Role Login Cards -->
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="portal-card d-flex flex-column">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="kpi-icon kpi-blue" style="width:52px;height:52px;font-size:1.5rem;">
+          <i class="bi bi-backpack-fill"></i>
+        </div>
+        <div>
+          <h3 class="h5 fw-bold mb-0">{{ t.student_portal }}</h3>
+          <div class="small text-muted">{{ t.roll_number }} + {{ t.password }}</div>
+        </div>
+      </div>
+      <p class="text-muted flex-grow-1">{{ t.student_portal_desc }}</p>
+      <a href="{% url 'student_login' %}" class="btn btn-primary fw-semibold w-100 py-2">
+        {{ t.enter_student_portal }} <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="portal-card d-flex flex-column">
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="kpi-icon kpi-sky" style="width:52px;height:52px;font-size:1.5rem;">
+          <i class="bi bi-easel2-fill"></i>
+        </div>
+        <div>
+          <h3 class="h5 fw-bold mb-0">{{ t.teacher_portal }}</h3>
+          <div class="small text-muted">{{ t.username }} + {{ t.password }}</div>
+        </div>
+      </div>
+      <p class="text-muted flex-grow-1">{{ t.teacher_portal_desc }}</p>
+      <a href="{% url 'teacher_login' %}" class="btn btn-outline-primary fw-semibold w-100 py-2 mb-2">
+        {{ t.enter_teacher_portal }} <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+      <a href="{% url 'teacher_register' %}" class="btn btn-success btn-sm fw-semibold w-100">
+        <i class="bi bi-person-plus-fill me-1"></i> {{ t.new_teacher_prompt }}
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Key Features Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="ui-card h-100 mb-0">
+      <div class="kpi-icon kpi-blue mb-3"><i class="bi bi-book-half"></i></div>
+      <h4 class="h6 fw-bold">{{ t.feature_1_title }}</h4>
+      <p class="small text-muted mb-0">{{ t.feature_1_desc }}</p>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ui-card h-100 mb-0">
+      <div class="kpi-icon kpi-green mb-3"><i class="bi bi-calendar2-check-fill"></i></div>
+      <h4 class="h6 fw-bold">{{ t.feature_2_title }}</h4>
+      <p class="small text-muted mb-0">{{ t.feature_2_desc }}</p>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ui-card h-100 mb-0">
+      <div class="kpi-icon kpi-indigo mb-3"><i class="bi bi-bar-chart-steps"></i></div>
+      <h4 class="h6 fw-bold">{{ t.feature_3_title }}</h4>
+      <p class="small text-muted mb-0">{{ t.feature_3_desc }}</p>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="ui-card h-100 mb-0">
+      <div class="kpi-icon kpi-amber mb-3"><i class="bi bi-file-earmark-spreadsheet-fill"></i></div>
+      <h4 class="h6 fw-bold">{{ t.feature_4_title }}</h4>
+      <p class="small text-muted mb-0">{{ t.feature_4_desc }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- Helpful Demo Credentials Box -->
+<div class="ui-card mb-0">
+  <h5 class="h6 fw-bold mb-2"><i class="bi bi-info-circle-fill text-primary me-1"></i> {{ t.demo_credentials }}</h5>
+  <div class="row g-3 small">
+    <div class="col-md-6">
+      <strong>{{ t.student_portal }}:</strong>
+      {{ t.roll_number }}: <code>1</code> (to <code>60</code>) • {{ t.password }}: <code>student123</code>
+    </div>
+    <div class="col-md-6">
+      <strong>{{ t.teacher_portal }}:</strong>
+      {{ t.username }}: <code>teacher1</code> / <code>teacher123</code> • {{ t.username }}: <code>admin</code> / <code>admin123</code>
+    </div>
+  </div>
+</div>
+{% endblock %}

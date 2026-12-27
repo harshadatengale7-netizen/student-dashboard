@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.student_dashboard_title }}{% endblock %}
+
+{% block content %}
+  {% include 'student/_dashboard_body.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const studentChartData = {{ chart_data_json|safe }};
+  const studentChartLabels = {
+    percentage: "{{ t.percentage|escapejs }} (%)",
+    avgPct: "{{ t.avg_label|escapejs }} (%)",
+    target: "{{ t.target_label|escapejs }}",
+    change: "{{ t.change_label|escapejs }} (%)"
+  };
+  function drawStudentCharts() {
+    window.SSCCharts.initStudentCharts(studentChartData, studentChartLabels);
+  }
+  document.addEventListener('DOMContentLoaded', drawStudentCharts);
+  window.addEventListener('ssc-theme-changed', drawStudentCharts);
+</script>
+{% endblock %}

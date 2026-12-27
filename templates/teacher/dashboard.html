@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ t.teacher_dashboard_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ t.teacher_dashboard_title }}</h1>
+    <p class="page-subtitle">{{ school_display_name }} {% if active_academic_year %}• {{ t.academic_year }} {{ active_academic_year.name }}{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <a href="{% url 'export_class_excel' %}" class="btn btn-success btn-sm fw-semibold">
+      <i class="bi bi-file-earmark-excel-fill me-1"></i>{{ t.export_excel }}
+    </a>
+    <a href="{% url 'export_class_pdf' %}" class="btn btn-danger btn-sm fw-semibold">
+      <i class="bi bi-file-earmark-pdf-fill me-1"></i>{{ t.export_pdf }}
+    </a>
+    <a href="{% url 'marks_entry_default' %}" class="btn btn-primary btn-sm fw-semibold">
+      <i class="bi bi-pencil-square me-1"></i>{{ t.nav_marks_entry }}
+    </a>
+  </div>
+</div>
+
+{% if no_setup %}
+  <div class="ui-card"><p class="mb-0 text-muted">{{ t.no_data }}</p></div>
+{% else %}
+
+<!-- 8 Teacher KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.total_students }}</div>
+      <div class="kpi-value">{{ total_students }}</div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i class="bi bi-people-fill"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.total_tests_conducted }}</div>
+      <div class="kpi-value">{{ total_tests_conducted }} / {{ total_tests_configured }}</div>
+    </div>
+    <div class="kpi-icon kpi-sky"><i class="bi bi-journal-check"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.students_completed_results }}</div>
+      <div class="kpi-value">{{ students_completed }}</div>
+    </div>
+    <div class="kpi-icon kpi-teal"><i class="bi bi-check2-circle"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.class_average }}</div>
+      <div class="kpi-value">{{ class_average|fmt_pct }}</div>
+      <div class="kpi-sub">{{ t.target_label }}: {{ target_pct|floatformat:0 }}%</div>
+    </div>
+    <div class="kpi-icon kpi-indigo"><i class="bi bi-speedometer2"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.highest_scoring_student }}</div>
+      <div class="kpi-value" style="font-size:1.15rem;">
+        {% if highest_student %}{{ highest_student.name }}{% else %}—{% endif %}
+      </div>
+      <div class="kpi-sub fw-bold text-success">
+        {% if highest_student %}{{ highest_student.overall_avg|fmt_pct }} ({{ t.roll_number }} {{ highest_student.roll_number }}){% endif %}
+      </div>
+    </div>
+    <div class="kpi-icon kpi-green"><i class="bi bi-trophy-fill"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.students_below_target }}</div>
+      <div class="kpi-value">{{ students_below_target }}</div>
+      <div class="kpi-sub">&lt; {{ target_pct|floatformat:0 }}%</div>
+    </div>
+    <div class="kpi-icon kpi-amber"><i class="bi bi-flag-fill"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.students_improving }}</div>
+      <div class="kpi-value">{{ students_improving }}</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i class="bi bi-graph-up-arrow"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.students_requiring_support }}</div>
+      <div class="kpi-value">{{ students_support }}</div>
+      <div class="kpi-sub">&lt; {{ support_pct|floatformat:0 }}%</div>
+    </div>
+    <div class="kpi-icon kpi-red"><i class="bi bi-heart-pulse-fill"></i></div>
+  </div>
+</div>
+
+<!-- Class Charts -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3">{{ t.chart_class_trend }}</h2>
+      <div class="chart-container"><canvas id="classTrendChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3">{{ t.chart_class_subjects }}</h2>
+      <div class="chart-container"><canvas id="classSubjectChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3">{{ t.chart_grade_dist }}</h2>
+      <div class="chart-container"><canvas id="classGradeChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Result Table -->
+<div class="ui-card mt-3">
+  <div class="ui-card-header">
+    <h2 class="ui-card-title"><i class="bi bi-table text-primary"></i> {{ t.student_result_table }}</h2>
+    <div class="d-flex gap-2">
+      <a href="{% url 'export_class_csv' %}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-filetype-csv me-1"></i>{{ t.export_csv }}
+      </a>
+      <a href="{% url 'class_report_preview' %}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-printer me-1"></i>{{ t.preview_report }}
+      </a>
+    </div>
+  </div>
+
+  <!-- Search / Filter / Sort Bar -->
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-6">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="{{ t.search_placeholder }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="filter" class="form-select form-select-sm">
+        <option value="">{{ t.filter_all_students }}</option>
+        <option value="below_target" {% if status_filter == 'below_target' %}selected{% endif %}>{{ t.filter_below_target }}</option>
+        <option value="needs_support" {% if status_filter == 'needs_support' %}selected{% endif %}>{{ t.filter_needs_support }}</option>
+        <option value="improving" {% if status_filter == 'improving' %}selected{% endif %}>{{ t.filter_improving }}</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="sort" class="form-select form-select-sm">
+        <option value="roll_asc" {% if sort == 'roll_asc' %}selected{% endif %}>{{ t.sort_roll_asc }}</option>
+        <option value="roll_desc" {% if sort == 'roll_desc' %}selected{% endif %}>{{ t.sort_roll_desc }}</option>
+        <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>{{ t.sort_name_asc }}</option>
+        <option value="avg_desc" {% if sort == 'avg_desc' %}selected{% endif %}>{{ t.sort_avg_desc }}</option>
+        <option value="avg_asc" {% if sort == 'avg_asc' %}selected{% endif %}>{{ t.sort_avg_asc }}</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-2 d-flex gap-1">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">{{ t.filter }}</button>
+      <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-secondary btn-sm">{{ t.reset }}</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table-ssc">
+      <thead>
+        <tr>
+          <th class="sticky-col">{{ t.roll_number }}</th>
+          <th>{{ t.student_name }}</th>
+          {% for test in tests %}
+            <th class="text-center">{{ test|localized_title:lang }}</th>
+          {% endfor %}
+          <th class="text-center">{{ t.overall_average }}</th>
+          <th class="text-center">{{ t.trend }}</th>
+          <th class="text-end">{{ t.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in page_obj %}
+          <tr>
+            <td class="sticky-col fw-bold">{{ row.roll_number }}</td>
+            <td>
+              <div class="fw-semibold">{{ row.name|default:"—" }}</div>
+            </td>
+            {% for cell in row.test_cells %}
+              <td class="text-center">
+                {% if cell.status == 'evaluated' %}
+                  <span class="score-pill {{ cell.pct|score_class:support_pct }}">{{ cell.pct|floatformat:1 }}%</span>
+                {% elif cell.status == 'absent' %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.status_ab_short }}</span>
+                {% elif cell.status == 'partial' %}
+                  <span class="badge bg-info-subtle text-info-emphasis">{{ t.status_partial }}</span>
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td class="text-center">
+              {% if row.overall_avg is not None %}
+                <span class="score-pill {{ row.overall_avg|score_class:support_pct }}">{{ row.overall_avg|floatformat:1 }}%</span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              <span class="trend-badge trend-{{ row.trend_code }}">{{ row.trend_code|tr_trend:lang }}</span>
+            </td>
+            <td class="text-end">
+              <a href="{% url 'teacher_student_detail' row.student.id %}" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-bar-chart me-1"></i>{{ t.view_dashboard }}
+              </a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="12" class="text-center text-muted py-4">{{ t.no_data }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div class="small text-muted">
+        {{ t.page }} {{ page_obj.number }} {{ t.of }} {{ page_obj.paginator.num_pages }}
+      </div>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&filter={{ status_filter }}&sort={{ sort }}">{{ t.previous }}</a>
+          </li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&filter={{ status_filter }}&sort={{ sort }}">{{ t.next }}</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if not no_setup %}
+<script>
+  const classChartData = {{ chart_data_json|safe }};
+  const classChartLabels = {
+    classAvg: "{{ t.class_average|escapejs }} (%)",
+    avgPct: "{{ t.avg_label|escapejs }} (%)",
+    target: "{{ t.target_label|escapejs }}"
+  };
+  function drawClassCharts() {
+    window.SSCCharts.initClassCharts(classChartData, classChartLabels);
+  }
+  document.addEventListener('DOMContentLoaded', drawClassCharts);
+  window.addEventListener('ssc-theme-changed', drawClassCharts);
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ t.marks_entry_title }} — {{ test|localized_title:lang }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ t.marks_entry_title }}</h1>
+    <p class="page-subtitle">{{ test|localized_title:lang }} • {{ t.total_max_marks }}: <strong>{{ total_max_marks|fmt_num }}</strong></p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'live_marks' %}?test={{ test.id }}{% if division %}&division={{ division }}{% endif %}" class="btn btn-primary btn-sm fw-semibold">
+      <i class="bi bi-lightning-charge-fill me-1"></i>{{ t.live_switch_to_live }}
+    </a>
+    <a href="{% url 'marks_import' test.id %}" class="btn btn-success btn-sm fw-semibold">
+      <i class="bi bi-file-earmark-arrow-up me-1"></i>{{ t.nav_import_marks }}
+    </a>
+    <a href="{% url 'test_edit' test.id %}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-sliders me-1"></i>{{ t.edit_test }}
+    </a>
+    {% if test.is_locked %}
+      <form method="post" action="{% url 'test_reopen' test.id %}" class="m-0" onsubmit="return confirm('{{ t.confirm_reopen|escapejs }}');">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-warning btn-sm fw-semibold"><i class="bi bi-unlock me-1"></i>{{ t.reopen_results }}</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'test_lock' test.id %}" class="m-0" onsubmit="return confirm('{{ t.confirm_lock|escapejs }}');">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" class="btn btn-dark btn-sm fw-semibold"><i class="bi bi-lock me-1"></i>{{ t.lock_results }}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Test Switcher -->
+<div class="ui-card py-2 px-3">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div class="d-flex flex-wrap gap-1">
+      {% for at in all_tests %}
+        <a href="{% url 'marks_entry' at.id %}"
+           class="btn btn-sm {% if at.id == test.id %}btn-primary fw-semibold{% else %}btn-outline-secondary{% endif %}">
+          {{ at|localized_title:lang }} {% if at.is_locked %}<i class="bi bi-lock-fill ms-1"></i>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+{% if test.is_locked %}
+  <div class="alert alert-warning d-flex align-items-center gap-2 shadow-sm border-0">
+    <i class="bi bi-lock-fill fs-5"></i>
+    <span>{{ t.locked_notice }}</span>
+  </div>
+{% else %}
+  <div class="alert alert-info py-2 small d-flex align-items-center justify-content-between flex-wrap gap-2 border-0 shadow-sm">
+    <span><i class="bi bi-info-circle-fill me-1"></i> {{ t.marks_entry_help }}</span>
+    <strong>{{ t.auto_status_legend }}</strong>
+  </div>
+{% endif %}
+
+<div class="ui-card">
+  <form method="post" id="marksEntryForm" data-invalid-msg="{{ t.invalid_marks_alert }}" novalidate>
+    {% csrf_token %}
+    <div class="table-responsive">
+      <table class="table-ssc">
+        <thead>
+          <tr>
+            <th class="sticky-col">{{ t.roll_number }}</th>
+            <th>{{ t.student_name }}</th>
+            {% for sh in subject_headers %}
+              <th class="text-center">
+                <div>{{ sh.subject|localized_short:lang }}</div>
+                <div class="small fw-normal text-muted">/ {{ sh.max_marks|fmt_num }}</div>
+              </th>
+            {% endfor %}
+            <th class="text-center">{{ t.total }}</th>
+            <th class="text-center">{{ t.percentage }}</th>
+            <th class="text-center">{{ t.status }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in grid_rows %}
+            <tr>
+              <td class="sticky-col fw-bold">{{ row.student.roll_number }}</td>
+              <td style="min-width:165px;">
+                <div class="fw-semibold">{{ row.student|localized_name:lang|default:"—" }}</div>
+              </td>
+              {% for cell in row.cells %}
+                <td class="text-center">
+                  <input type="text"
+                         name="{{ cell.field_name }}"
+                         value="{{ cell.value }}"
+                         data-max="{{ cell.max_marks }}"
+                         class="marks-input {% if cell.error %}is-invalid{% endif %} {% if cell.value == 'AB' %}is-absent{% endif %}"
+                         placeholder="—"
+                         {% if test.is_locked %}disabled{% endif %}
+                         aria-label="{{ cell.subject.name_en }}">
+                  {% if cell.error %}
+                    <div class="text-danger" style="font-size:0.68rem;max-width:78px;margin:2px auto 0;">{{ cell.error }}</div>
+                  {% endif %}
+                </td>
+              {% endfor %}
+              <td class="text-center fw-bold row-live-total">
+                {% if row.result and row.result.total_obtained is not None %}
+                  {{ row.result.total_obtained|fmt_num }}{% if row.result.result_status == 'partial' %} *{% endif %}
+                {% elif row.result and row.result.result_status == 'absent' %}
+                  {{ t.status_ab_short }}
+                {% else %}—{% endif %}
+              </td>
+              <td class="text-center fw-semibold text-primary">
+                {% if row.result %}{{ row.result.percentage|fmt_pct }}{% else %}—{% endif %}
+              </td>
+              <td class="text-center">
+                {% if row.result %}
+                  {% if row.result.result_status == 'evaluated' %}
+                    <span class="badge bg-success-subtle text-success-emphasis">{{ t.status_evaluated }}</span>
+                  {% elif row.result.result_status == 'absent' %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.status_absent }}</span>
+                  {% elif row.result.result_status == 'partial' %}
+                    <span class="badge bg-info-subtle text-info-emphasis">{{ t.status_partial }}</span>
+                  {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.status_pending }}</span>
+                  {% endif %}
+                {% else %}
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.status_pending }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="15" class="text-center text-muted py-4">{{ t.no_data }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if not test.is_locked and grid_rows %}
+      <div class="d-flex justify-content-end gap-2 mt-3 pt-3 border-top">
+        <button type="submit" class="btn btn-primary fw-bold px-4">
+          <i class="bi bi-check2-circle me-1"></i>{{ t.save_marks }}
+        </button>
+      </div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

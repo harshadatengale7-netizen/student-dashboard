@@ -1,0 +1,207 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ t.app_title }}{% endblock %} | {{ school_display_name }}</title>
+  <!-- Marathi-compatible Unicode Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Custom Theme -->
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% if user.is_authenticated %}
+  <div class="app-wrapper">
+    <div id="sidebarOverlay" class="sidebar-overlay"></div>
+
+    <!-- Sidebar -->
+    <aside id="appSidebar" class="app-sidebar no-print">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-mortarboard-fill"></i></div>
+        <div class="brand-text">
+          <div class="title">{{ t.app_short_title }}</div>
+          <div class="subtitle">{% if active_academic_year %}{{ t.class_name }} 10 • {{ active_academic_year.name }}{% else %}SSC Class 10{% endif %}</div>
+        </div>
+        <button id="sidebarCloseBtn" type="button" class="btn btn-sm btn-link text-white ms-auto d-lg-none p-0">
+          <i class="bi bi-x-lg fs-5"></i>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        {% if user_role == 'student' %}
+          <div class="sidebar-section-label">{{ t.student_portal }}</div>
+          <a href="{% url 'student_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'student_dashboard' %}active{% endif %}">
+            <i class="bi bi-speedometer2"></i> <span>{{ t.nav_dashboard }}</span>
+          </a>
+          <a href="{% url 'student_report_preview' %}" class="sidebar-link {% if request.resolver_match.url_name == 'student_report_preview' %}active{% endif %}">
+            <i class="bi bi-file-earmark-text"></i> <span>{{ t.preview_report }}</span>
+          </a>
+          <a href="{% url 'student_report_pdf' %}" class="sidebar-link">
+            <i class="bi bi-file-earmark-pdf"></i> <span>{{ t.nav_download_report }}</span>
+          </a>
+        {% elif user_role == 'teacher' %}
+          <div class="sidebar-section-label">{{ t.teacher_portal }}</div>
+          <a href="{% url 'teacher_dashboard' %}" class="sidebar-link {% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2-fill"></i> <span>{{ t.nav_dashboard }}</span>
+          </a>
+          <a href="{% url 'school_overview' %}" class="sidebar-link {% if request.resolver_match.url_name == 'school_overview' %}active{% endif %}">
+            <i class="bi bi-bar-chart-line-fill"></i> <span>{{ t.nav_overview }}</span>
+          </a>
+          <a href="{% url 'students_list' %}" class="sidebar-link {% if 'student' in request.resolver_match.url_name and request.resolver_match.url_name != 'student_dashboard' %}active{% endif %}">
+            <i class="bi bi-people-fill"></i> <span>{{ t.nav_students }}</span>
+          </a>
+          <a href="{% url 'tests_list' %}" class="sidebar-link {% if 'test_' in request.resolver_match.url_name or request.resolver_match.url_name == 'tests_list' %}active{% endif %}">
+            <i class="bi bi-journal-check"></i> <span>{{ t.nav_tests }}</span>
+          </a>
+          <a href="{% url 'live_marks' %}" class="sidebar-link {% if request.resolver_match.url_name == 'live_marks' %}active{% endif %}">
+            <i class="bi bi-lightning-charge-fill"></i> <span>{{ t.nav_live_marks }}</span>
+          </a>
+          <a href="{% url 'marks_entry_default' %}" class="sidebar-link {% if 'marks_' in request.resolver_match.url_name and request.resolver_match.url_name != 'live_marks' %}active{% endif %}">
+            <i class="bi bi-pencil-square"></i> <span>{{ t.nav_marks_entry }}</span>
+          </a>
+          <a href="{% url 'audit_log' %}" class="sidebar-link {% if request.resolver_match.url_name == 'audit_log' %}active{% endif %}">
+            <i class="bi bi-clock-history"></i> <span>{{ t.nav_audit_log }}</span>
+          </a>
+          <a href="{% url 'school_settings' %}" class="sidebar-link {% if request.resolver_match.url_name == 'school_settings' %}active{% endif %}">
+            <i class="bi bi-gear-fill"></i> <span>{{ t.nav_settings }}</span>
+          </a>
+          {% if user.is_superuser %}
+          <a href="/admin/" class="sidebar-link" target="_blank">
+            <i class="bi bi-shield-lock-fill"></i> <span>{{ t.nav_django_admin }}</span>
+          </a>
+          {% endif %}
+        {% endif %}
+
+        <div class="sidebar-section-label mt-3">{{ t.actions }}</div>
+        <a href="{% url 'change_password' %}" class="sidebar-link {% if request.resolver_match.url_name == 'change_password' %}active{% endif %}">
+          <i class="bi bi-key-fill"></i> <span>{{ t.nav_change_password }}</span>
+        </a>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="sidebar-link w-100 border-0 bg-transparent text-start">
+            <i class="bi bi-box-arrow-right"></i> <span>{{ t.nav_logout }}</span>
+          </button>
+        </form>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="d-flex align-items-center gap-2">
+          <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width:36px;height:36px;flex-shrink:0;">
+            {{ nav_display_name|slice:":1"|upper|default:"U" }}
+          </div>
+          <div class="overflow-hidden">
+            <div class="text-white fw-semibold text-truncate" style="font-size:0.86rem;">{{ nav_display_name }}</div>
+            <div class="text-info small text-truncate" style="font-size:0.72rem;">
+              {% if user_role == 'student' %}{{ t.roll_number }} {{ user.student_profile.roll_number }} • {{ t.class_name }} {{ user.student_profile.class_name }}{% else %}{{ t.teacher_portal }}{% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="app-main">
+      <header class="app-topbar no-print">
+        <div class="topbar-left">
+          <button id="sidebarToggleBtn" type="button" class="btn btn-outline-secondary btn-sm d-lg-none">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <span class="topbar-school">{{ school_display_name }}</span>
+          {% if active_academic_year %}
+            <span class="topbar-year-badge d-none d-md-inline-flex">{{ t.academic_year }}: {{ active_academic_year.name }}</span>
+          {% endif %}
+        </div>
+
+        <div class="topbar-right">
+          <form method="post" action="{% url 'set_language' %}" class="lang-switcher m-0">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="lang" value="en" class="lang-btn {% if lang == 'en' %}active{% endif %}">English</button>
+            <button type="submit" name="lang" value="mr" class="lang-btn {% if lang == 'mr' %}active{% endif %}">मराठी</button>
+          </form>
+
+          <button type="button" class="theme-btn" data-toggle-theme title="{{ t.switch_theme }}" aria-label="{{ t.switch_theme }}">
+            <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+          </button>
+        </div>
+      </header>
+
+      <main class="app-content">
+        {% if messages %}
+          <div class="no-print mb-3">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm border-0" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="app-footer no-print">
+        <span>{{ t.footer_note }}</span>
+        <span>{{ school_display_name }} {% if active_academic_year %}• {{ active_academic_year.name }}{% endif %}</span>
+      </footer>
+    </div>
+  </div>
+{% else %}
+  <!-- Public / Login Layout -->
+  <div class="public-shell">
+    <header class="public-navbar no-print">
+      <a href="{% url 'landing' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+        <div class="brand-icon" style="width:38px;height:38px;font-size:1.1rem;"><i class="bi bi-mortarboard-fill"></i></div>
+        <div>
+          <div class="fw-bold" style="color:var(--ssc-text);line-height:1.15;">{{ school_display_name }}</div>
+          <div class="small" style="color:var(--ssc-text-muted);font-size:0.75rem;">{{ t.app_title }}</div>
+        </div>
+      </a>
+
+      <div class="d-flex align-items-center gap-2">
+        <form method="post" action="{% url 'set_language' %}" class="lang-switcher m-0">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button type="submit" name="lang" value="en" class="lang-btn {% if lang == 'en' %}active{% endif %}">English</button>
+          <button type="submit" name="lang" value="mr" class="lang-btn {% if lang == 'mr' %}active{% endif %}">मराठी</button>
+        </form>
+        <button type="button" class="theme-btn" data-toggle-theme title="{{ t.switch_theme }}" aria-label="{{ t.switch_theme }}">
+          <i class="bi bi-moon-stars-fill" data-theme-icon></i>
+        </button>
+      </div>
+    </header>
+
+    <main class="container py-4 flex-grow-1">
+      {% if messages %}
+        {% for message in messages %}
+          <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm border-0" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block public_content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer justify-content-center text-center">
+      <span>{{ t.footer_note }}</span>
+    </footer>
+  </div>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

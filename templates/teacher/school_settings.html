@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.school_settings_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">{{ t.school_settings_title }}</h1>
+</div>
+
+<div class="ui-card" style="max-width:820px;">
+  <form method="post">
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.school_name_mr }}</label>
+        {{ form.name_mr }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.school_name_en }}</label>
+        {{ form.name_en }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.address_mr }}</label>
+        {{ form.address_mr }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.address_en }}</label>
+        {{ form.address_en }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.principal_name_mr }}</label>
+        {{ form.principal_name_mr }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.principal_name_en }}</label>
+        {{ form.principal_name_en }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">{{ t.target_percentage }}</label>
+        {{ form.target_percentage }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">{{ t.support_threshold }}</label>
+        {{ form.support_threshold }}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">{{ t.academic_year }}</label>
+        <select name="active_year_id" class="form-select">
+          {% for yr in academic_years %}
+            <option value="{{ yr.id }}" {% if active_year and yr.id == active_year.id %}selected{% endif %}>{{ yr.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.phone }}</label>
+        {{ form.phone }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.email }}</label>
+        {{ form.email }}
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary fw-semibold px-4 mt-4">{{ t.save_changes }}</button>
+  </form>
+</div>
+{% endblock %}

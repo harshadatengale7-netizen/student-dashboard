@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ t.school_overview_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ t.school_overview_title }}</h1>
+    <p class="page-subtitle">{{ school_display_name }} • {{ t.target_label }}: {{ target_pct|floatformat:0 }}%</p>
+  </div>
+  <a href="{% url 'teacher_dashboard' %}" class="btn btn-outline-primary btn-sm"><i class="bi bi-arrow-left me-1"></i>{{ t.nav_dashboard }}</a>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3"><i class="bi bi-clipboard2-check-fill text-success"></i> {{ t.test_completion_status }}</h2>
+      <div class="d-flex flex-column gap-3">
+        {% for row in test_completion_rows %}
+          <div>
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+              <span>{{ row.title }} {% if row.test.is_locked %}<i class="bi bi-lock-fill text-muted"></i>{% endif %}</span>
+              <span>{{ row.completion_pct|floatformat:0 }}% ({{ row.evaluated }} {{ t.evaluated_students }}, {{ row.absent }} {{ t.absent_students }}, {{ row.pending }} {{ t.pending_students }})</span>
+            </div>
+            <div class="progress" style="height:8px;border-radius:99px;">
+              <div class="progress-bar bg-primary" style="width:{{ row.completion_pct }}%;"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3"><i class="bi bi-trophy-fill text-warning"></i> {{ t.top_performers }}</h2>
+      <div class="table-responsive">
+        <table class="table-ssc">
+          <thead><tr><th>#</th><th>{{ t.roll_number }}</th><th>{{ t.student_name }}</th><th class="text-center">{{ t.overall_average }}</th></tr></thead>
+          <tbody>
+            {% for r in top_performers %}
+              <tr>
+                <td class="fw-bold">{{ forloop.counter }}</td>
+                <td class="fw-semibold">{{ r.roll_number }}</td>
+                <td><a href="{% url 'teacher_student_detail' r.student.id %}" class="fw-semibold">{{ r.name|default:"—" }}</a></td>
+                <td class="text-center"><span class="score-pill score-high">{{ r.overall_avg|fmt_pct }}</span></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-muted">{{ t.no_data }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h2 class="ui-card-title mb-3"><i class="bi bi-heart-pulse-fill text-danger"></i> {{ t.students_needing_attention }}</h2>
+      <div class="table-responsive">
+        <table class="table-ssc">
+          <thead><tr><th>{{ t.roll_number }}</th><th>{{ t.student_name }}</th><th class="text-center">{{ t.overall_average }}</th><th class="text-end">{{ t.actions }}</th></tr></thead>
+          <tbody>
+            {% for r in support_list %}
+              <tr>
+                <td class="fw-bold">{{ r.roll_number }}</td>
+                <td class="fw-semibold">{{ r.name|default:"—" }}</td>
+                <td class="text-center"><span class="score-pill score-low">{{ r.overall_avg|fmt_pct }}</span></td>
+                <td class="text-end"><a href="{% url 'teacher_student_detail' r.student.id %}" class="btn btn-sm btn-outline-primary">{{ t.view }}</a></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-center text-success">{{ t.insight_no_weak }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

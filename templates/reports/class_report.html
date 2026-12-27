@@ -1,0 +1,101 @@
+{% load i18n_tags %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ t.class_report_title }}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Nirmala UI", "Noto Sans Devanagari", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      background: {% if is_pdf %}#ffffff{% else %}#f1f5f9{% endif %};
+      margin: 0;
+      padding: {% if is_pdf %}0{% else %}18px{% endif %};
+      font-size: 11px;
+    }
+    .toolbar {
+      max-width: 280mm; margin: 0 auto 12px; display: flex; justify-content: space-between;
+      background: #fff; padding: 10px 14px; border-radius: 9px; border: 1px solid #cbd5e1;
+    }
+    .btn { padding: 6px 13px; border-radius: 6px; font-weight: 600; text-decoration: none; border: 1px solid #1d4ed8; color: #fff; background: #1d4ed8; cursor: pointer; font-size: 12px; }
+    .btn.secondary { background: #fff; color: #1d4ed8; }
+    .sheet { max-width: 280mm; margin: 0 auto; background: #fff; padding: {% if is_pdf %}2px{% else %}20px{% endif %}; border-radius: 8px; border: {% if is_pdf %}none{% else %}1px solid #cbd5e1{% endif %}; }
+    .header { border-bottom: 3px solid #1d4ed8; padding-bottom: 8px; margin-bottom: 12px; text-align: center; }
+    .school { font-size: 19px; font-weight: 800; color: #0f294a; }
+    .badge { display: inline-block; background: #1d4ed8; color: #fff; padding: 2px 12px; border-radius: 99px; font-weight: 700; margin-top: 4px; }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { border: 1px solid #dbeafe; background: #eff6ff; border-radius: 7px; padding: 7px; text-align: center; }
+    .stat .v { font-size: 15px; font-weight: 800; color: #1d4ed8; }
+    .stat .l { font-size: 9.5px; color: #334155; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; page-break-inside: avoid; }
+    .chart-box { border: 1px solid #e2e8f0; border-radius: 7px; padding: 6px; text-align: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 10.2px; }
+    th, td { border: 1px solid #cbd5e1; padding: 4px 6px; text-align: center; }
+    th { background: #0f294a; color: #fff; }
+    td.left, th.left { text-align: left; }
+    @media print { .toolbar { display: none !important; } body { padding: 0; background: #fff; } .sheet { border: none; padding: 0; } }
+  </style>
+</head>
+<body>
+  {% if not is_pdf %}
+  <div class="toolbar">
+    <a href="{% url 'teacher_dashboard' %}" class="btn secondary">← {{ t.back }}</a>
+    <div>
+      <button onclick="window.print()" class="btn secondary">{{ t.print_report }}</button>
+      <a href="{% url 'export_class_pdf' %}" class="btn">{{ t.download_pdf }}</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="sheet">
+    <div class="header">
+      <div class="school">{{ school|localized_name:lang }}</div>
+      <div><span class="badge">{{ t.class_report_title }} • {{ academic_year.name }}</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="v">{{ total_students }}</div><div class="l">{{ t.total_students }}</div></div>
+      <div class="stat"><div class="v">{{ class_average|fmt_pct }}</div><div class="l">{{ t.class_average }}</div></div>
+      <div class="stat"><div class="v">{{ students_improving }}</div><div class="l">{{ t.students_improving }}</div></div>
+      <div class="stat"><div class="v">{{ students_below_target }}</div><div class="l">{{ t.students_below_target }}</div></div>
+      <div class="stat"><div class="v">{{ students_support }}</div><div class="l">{{ t.students_requiring_support }}</div></div>
+    </div>
+
+    <div class="charts">
+      <div class="chart-box"><strong>{{ t.chart_class_trend }}</strong>{{ line_svg|safe }}</div>
+      <div class="chart-box"><strong>{{ t.chart_class_subjects }}</strong>{{ bar_svg|safe }}</div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>{{ t.roll_number }}</th>
+          <th class="left">{{ t.student_name }}</th>
+          {% for test in tests %}<th>{{ test|localized_title:lang }}</th>{% endfor %}
+          <th>{{ t.overall_average }}</th>
+          <th>{{ t.trend }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in student_rows %}
+          <tr>
+            <td><strong>{{ row.roll_number }}</strong></td>
+            <td class="left">{{ row.name|default:"—" }}</td>
+            {% for cell in row.test_cells %}
+              <td>{% if cell.status == 'evaluated' %}{{ cell.pct|floatformat:1 }}%{% elif cell.status == 'absent' %}{{ t.status_ab_short }}{% else %}—{% endif %}</td>
+            {% endfor %}
+            <td><strong>{{ row.overall_avg|fmt_pct }}</strong></td>
+            <td>{{ row.trend_code|tr_trend:lang }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div style="text-align:right;font-size:9.5px;color:#64748b;margin-top:8px;">
+      {{ t.generated_on }}: {{ generated_at|date:"d M Y, H:i" }}
+    </div>
+  </div>
+</body>
+</html>

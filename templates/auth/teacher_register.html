@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{{ t.teacher_register_title }}{% endblock %}
+
+{% block public_content %}
+<div class="auth-card" style="max-width:500px;">
+  <div class="auth-icon-circle kpi-green">
+    <i class="bi bi-person-plus-fill"></i>
+  </div>
+  <h2 class="h4 fw-bold text-center mb-1">{{ t.teacher_register_title }}</h2>
+  <p class="text-muted small text-center mb-4">{{ t.teacher_register_subtitle }}</p>
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.full_name.id_for_label }}">{{ t.teacher_full_name_en }} *</label>
+      {{ form.full_name }}
+      {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.full_name_mr.id_for_label }}">{{ t.teacher_full_name_mr }}</label>
+      {{ form.full_name_mr }}
+      {% if form.full_name_mr.errors %}<div class="text-danger small mt-1">{{ form.full_name_mr.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.username.id_for_label }}">{{ t.username }} *</label>
+      {{ form.username }}
+      <div class="form-text">{{ t.teacher_username_hint }}</div>
+      {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label fw-semibold" for="{{ form.password.id_for_label }}">{{ t.password }} *</label>
+      <div class="input-group">
+        {{ form.password }}
+        <button type="button" class="btn btn-outline-secondary" id="toggleRegPw" aria-label="Show password">
+          <i class="bi bi-eye"></i>
+        </button>
+      </div>
+      <div class="form-text">{{ t.teacher_password_hint }}</div>
+      {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+    </div>
+
+    <div class="mb-4">
+      <label class="form-label fw-semibold" for="{{ form.confirm_password.id_for_label }}">{{ t.confirm_password }} *</label>
+      {{ form.confirm_password }}
+      {% if form.confirm_password.errors %}<div class="text-danger small mt-1">{{ form.confirm_password.errors.0 }}</div>{% endif %}
+    </div>
+
+    <button type="submit" class="btn btn-success w-100 py-2 fw-bold">
+      <i class="bi bi-check2-circle me-1"></i> {{ t.teacher_register_btn }}
+    </button>
+  </form>
+
+  <div class="text-center mt-3 pt-3 border-top">
+    <a href="{% url 'teacher_login' %}{% if next_url %}?next={{ next_url|urlencode }}{% endif %}" class="small fw-semibold">
+      <i class="bi bi-box-arrow-in-right me-1"></i>{{ t.already_have_account }}
+    </a>
+    <span class="mx-2 text-muted">•</span>
+    <a href="{% url 'landing' %}" class="small text-muted">{{ t.back_to_home }}</a>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const pw = document.getElementById('{{ form.password.id_for_label }}');
+    const cpw = document.getElementById('{{ form.confirm_password.id_for_label }}');
+    const toggle = document.getElementById('toggleRegPw');
+    if (toggle && pw) {
+      toggle.addEventListener('click', function () {
+        const show = pw.type === 'password';
+        pw.type = show ? 'text' : 'password';
+        if (cpw) cpw.type = show ? 'text' : 'password';
+        toggle.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+      });
+    }
+  });
+</script>
+{% endblock %}

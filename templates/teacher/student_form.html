@@ -1,0 +1,69 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_create %}{{ t.add_student }}{% else %}{{ t.edit_student }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">{% if is_create %}{{ t.add_student }}{% else %}{{ t.edit_student }}{% endif %}</h1>
+  <a href="{% url 'students_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>{{ t.back }}</a>
+</div>
+
+<div class="ui-card" style="max-width:780px;">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.roll_number }} *</label>
+        {{ form.roll_number }}
+        {% if form.roll_number.errors %}<div class="text-danger small mt-1">{{ form.roll_number.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.class_name }} *</label>
+        {{ form.class_name }}
+      </div>
+      <input type="hidden" name="division" value="A">
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.full_name_en }} *</label>
+        {{ form.full_name }}
+        {% if form.full_name.errors %}<div class="text-danger small mt-1">{{ form.full_name.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.full_name_mr }}</label>
+        {{ form.full_name_mr }}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.school_name }}</label>
+        {{ form.school }}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.academic_year }}</label>
+        {{ form.academic_year }}
+      </div>
+
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.student_password }} {% if is_create %}*{% endif %}</label>
+        {{ form.password }}
+        {% if not is_create %}<div class="form-text">{{ t.student_password_hint }}</div>{% endif %}
+        {% if form.password.errors %}<div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>{% endif %}
+      </div>
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ t.contact_info }}</label>
+        {{ form.contact_info }}
+      </div>
+
+      <div class="col-12">
+        <div class="form-check">
+          {{ form.is_active }}
+          <label class="form-check-label fw-semibold">{{ t.status_active }}</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-4">
+      <button type="submit" class="btn btn-primary fw-semibold px-4">{{ t.save }}</button>
+      <a href="{% url 'students_list' %}" class="btn btn-outline-secondary">{{ t.cancel }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

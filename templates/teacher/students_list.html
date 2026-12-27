@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ t.students_management }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ t.students_management }}</h1>
+    <p class="page-subtitle">{{ t.total_students }}: {{ total_count }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'live_marks' %}" class="btn btn-success btn-sm fw-semibold">
+      <i class="bi bi-lightning-charge-fill me-1"></i>{{ t.nav_live_marks }}
+    </a>
+    <a href="{% url 'student_create' %}" class="btn btn-primary btn-sm fw-semibold">
+      <i class="bi bi-person-plus-fill me-1"></i>{{ t.add_student }}
+    </a>
+  </div>
+</div>
+
+<div class="ui-card">
+  <form method="get" class="row g-2 mb-3">
+    <div class="col-md-5">
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="{{ t.search_placeholder }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <input type="number" name="roll" value="{{ roll }}" class="form-control form-control-sm" placeholder="{{ t.filter_roll }}">
+    </div>
+    <div class="col-6 col-md-2">
+      <select name="sort" class="form-select form-select-sm">
+        <option value="roll_asc" {% if sort == 'roll_asc' %}selected{% endif %}>{{ t.sort_roll_asc }}</option>
+        <option value="roll_desc" {% if sort == 'roll_desc' %}selected{% endif %}>{{ t.sort_roll_desc }}</option>
+        <option value="name_asc" {% if sort == 'name_asc' %}selected{% endif %}>{{ t.sort_name_asc }}</option>
+      </select>
+    </div>
+    <div class="col-6 col-md-3 d-flex gap-1">
+      <button type="submit" class="btn btn-primary btn-sm flex-grow-1">{{ t.search }}</button>
+      <a href="{% url 'students_list' %}" class="btn btn-outline-secondary btn-sm">{{ t.reset }}</a>
+    </div>
+  </form>
+
+  <div class="table-responsive">
+    <table class="table-ssc">
+      <thead>
+        <tr>
+          <th>{{ t.roll_number }}</th>
+          <th>{{ t.student_id }}</th>
+          <th>{{ t.student_name }}</th>
+          <th class="text-center">{{ t.class_name }}</th>
+          <th>{{ t.contact_info }}</th>
+          <th class="text-center">{{ t.status }}</th>
+          <th class="text-end">{{ t.actions }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in page_obj %}
+          <tr>
+            <td class="fw-bold">{{ st.roll_number }}</td>
+            <td><code class="small">{{ st.student_code }}</code></td>
+            <td>
+              <div class="fw-semibold">{{ st|localized_name:lang|default:"—" }}</div>
+              {% if lang == 'mr' and st.full_name != st.full_name_mr and st.full_name_mr %}
+                <div class="small text-muted">{{ st.full_name }}</div>
+              {% elif lang == 'en' and st.full_name_mr %}
+                <div class="small text-muted">{{ st.full_name_mr }}</div>
+              {% endif %}
+            </td>
+            <td class="text-center">{{ t.class_name }} {{ st.class_name }}</td>
+            <td class="small text-muted">{{ st.contact_info|default:"—" }}</td>
+            <td class="text-center">
+              {% if st.is_active %}
+                <span class="badge bg-success-subtle text-success-emphasis">{{ t.status_active }}</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.status_pending }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end text-nowrap">
+              <a href="{% url 'teacher_student_detail' st.id %}" class="btn btn-sm btn-outline-info" title="{{ t.view_dashboard }}">
+                <i class="bi bi-bar-chart"></i>
+              </a>
+              <a href="{% url 'student_edit' st.id %}" class="btn btn-sm btn-outline-primary" title="{{ t.edit }}">
+                <i class="bi bi-pencil"></i>
+              </a>
+              <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delModal{{ st.id }}" title="{{ t.delete }}">
+                <i class="bi bi-trash"></i>
+              </button>
+
+              <!-- Delete confirmation modal -->
+              <div class="modal fade text-start" id="delModal{{ st.id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                  <div class="modal-content">
+                    <div class="modal-header">
+                      <h5 class="modal-title fw-bold">{{ t.delete_student }}</h5>
+                      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body text-wrap">
+                      {% if lang == 'mr' %}
+                        तुम्हाला खात्री आहे की तुम्ही विद्यार्थी <strong>{{ st|localized_name:lang }}</strong> (हजेरी क्र.: <strong>{{ st.roll_number }}</strong>) यांना हटवू इच्छिता? त्यांचे सर्व चाचणी गुण देखील हटवले जातील.
+                      {% else %}
+                        Are you sure you want to delete student <strong>{{ st|localized_name:lang }}</strong> (Roll No: <strong>{{ st.roll_number }}</strong>)? All their test marks will also be deleted.
+                      {% endif %}
+                    </div>
+                    <div class="modal-footer">
+                      <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ t.cancel }}</button>
+                      <form method="post" action="{% url 'student_delete' st.id %}" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm fw-semibold">{{ t.delete }}</button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="7" class="text-center text-muted py-4">{{ t.no_data }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-3 d-flex justify-content-between align-items-center">
+      <div class="small text-muted">{{ t.page }} {{ page_obj.number }} {{ t.of }} {{ page_obj.paginator.num_pages }}</div>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&roll={{ roll }}&sort={{ sort }}">{{ t.previous }}</a></li>
+        {% endif %}
+        {% if page_obj.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&roll={{ roll }}&sort={{ sort }}">{{ t.next }}</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+</div>
+{% endblock %}

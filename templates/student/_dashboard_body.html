@@ -1,0 +1,385 @@
+{% load i18n_tags %}
+
+<!-- Student Hero Card -->
+<div class="student-hero">
+  <div>
+    <h1>{{ student|localized_name:lang }}</h1>
+    <div class="meta-pills">
+      <span class="hero-pill"><i class="bi bi-hash me-1"></i>{{ t.roll_number }}: {{ student.roll_number }}</span>
+      <span class="hero-pill"><i class="bi bi-mortarboard me-1"></i>{{ t.class_name }} {{ student.class_name }}</span>
+      <span class="hero-pill"><i class="bi bi-card-text me-1"></i>{{ student.student_code }}</span>
+      <span class="hero-pill"><i class="bi bi-calendar3 me-1"></i>{{ student.academic_year.name }}</span>
+    </div>
+  </div>
+  <div class="d-flex flex-wrap gap-2 no-print">
+    {% if is_teacher_view %}
+      <a href="{% url 'teacher_student_report_preview' student.id %}" class="btn btn-light btn-sm fw-semibold text-primary">
+        <i class="bi bi-eye me-1"></i>{{ t.preview_report }}
+      </a>
+      <a href="{% url 'teacher_student_report_pdf' student.id %}" class="btn btn-warning btn-sm fw-bold text-dark">
+        <i class="bi bi-file-earmark-pdf-fill me-1"></i>{{ t.download_pdf }}
+      </a>
+    {% else %}
+      <a href="{% url 'student_report_preview' %}" class="btn btn-light btn-sm fw-semibold text-primary">
+        <i class="bi bi-eye me-1"></i>{{ t.preview_report }}
+      </a>
+      <a href="{% url 'student_report_pdf' %}" class="btn btn-warning btn-sm fw-bold text-dark">
+        <i class="bi bi-file-earmark-pdf-fill me-1"></i>{{ t.download_pdf }}
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Summary KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.latest_test_pct }}</div>
+      <div class="kpi-value">{{ latest_pct|fmt_pct }}</div>
+      <div class="kpi-sub">
+        {% if last_delta is not None %}
+          {% if last_delta > 0 %}
+            <span class="text-success fw-semibold"><i class="bi bi-arrow-up-right"></i> +{{ last_delta|floatformat:1 }}%</span>
+          {% elif last_delta < 0 %}
+            <span class="text-warning fw-semibold"><i class="bi bi-arrow-down-right"></i> {{ last_delta|floatformat:1 }}%</span>
+          {% else %}
+            <span class="text-muted">0.0%</span>
+          {% endif %}
+        {% else %}
+          {{ t.status_pending }}
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i class="bi bi-activity"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.highest_test_pct }}</div>
+      <div class="kpi-value">{{ highest_pct|fmt_pct }}</div>
+      <div class="kpi-sub">{{ t.target_label }}: {{ target_pct|floatformat:0 }}%</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i class="bi bi-trophy-fill"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.overall_average }}</div>
+      <div class="kpi-value">{{ overall_avg|fmt_pct }}</div>
+      <div class="kpi-sub">
+        <span class="trend-badge trend-{{ trend_code }}">{{ trend_code|tr_trend:lang }}</span>
+      </div>
+    </div>
+    <div class="kpi-icon kpi-indigo"><i class="bi bi-graph-up"></i></div>
+  </div>
+
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.tests_completed }}</div>
+      <div class="kpi-value">{{ tests_completed }} / {{ total_tests }}</div>
+      <div class="kpi-sub">{{ t.practice_tests|default:t.nav_tests }}</div>
+    </div>
+    <div class="kpi-icon kpi-sky"><i class="bi bi-journal-check"></i></div>
+  </div>
+</div>
+
+<!-- Supportive Academic Insights -->
+<div class="ui-card">
+  <div class="ui-card-header">
+    <h2 class="ui-card-title"><i class="bi bi-lightbulb-fill text-warning"></i> {{ t.academic_insights }}</h2>
+    <span class="trend-badge trend-{{ trend_code }}">
+      {% if trend_code == 'improving' %}<i class="bi bi-arrow-up-circle-fill"></i>{% elif trend_code == 'steady' %}<i class="bi bi-dash-circle-fill"></i>{% else %}<i class="bi bi-heart-pulse-fill"></i>{% endif %}
+      {{ trend_code|tr_trend:lang }}
+    </span>
+  </div>
+
+  <div class="insight-card info mb-3">
+    <div class="fw-semibold mb-1">{{ trend_message }}</div>
+    {% if last_change_message %}
+      <div class="small text-muted">{{ last_change_message }}</div>
+    {% endif %}
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-md-4">
+      <div class="insight-card strong">
+        <div class="small text-muted fw-semibold">{{ t.highest_scoring_subject }}</div>
+        <div class="fw-bold fs-6 mt-1">
+          {% if highest_subject %}{{ highest_subject.name }} <span class="text-success">({{ highest_subject.avg_pct|floatformat:1 }}%)</span>{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="insight-card info">
+        <div class="small text-muted fw-semibold">{{ t.most_improved_subject }}</div>
+        <div class="fw-bold fs-6 mt-1">
+          {% if most_improved %}
+            {{ most_improved.name }}
+            <span class="{% if most_improved.delta >= 0 %}text-success{% else %}text-warning{% endif %}">
+              ({% if most_improved.delta > 0 %}+{% endif %}{{ most_improved.delta|floatformat:1 }}%)
+            </span>
+          {% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="insight-card focus">
+        <div class="small text-muted fw-semibold">{{ t.lowest_scoring_subject }}</div>
+        <div class="fw-bold fs-6 mt-1">
+          {% if lowest_subject %}{{ lowest_subject.name }} <span class="text-warning">({{ lowest_subject.avg_pct|floatformat:1 }}%)</span>{% else %}—{% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if encouraging_tips %}
+    <div class="d-flex flex-column gap-2">
+      {% for tip in encouraging_tips %}
+        <div class="d-flex align-items-start gap-2 small">
+          {% if tip.type == 'strong' %}
+            <i class="bi bi-check-circle-fill text-success mt-1"></i>
+          {% else %}
+            <i class="bi bi-star-fill text-warning mt-1"></i>
+          {% endif %}
+          <span>{{ tip.text }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+</div>
+
+<!-- Subject-wise Matrix Table -->
+<div class="ui-card">
+  <div class="ui-card-header">
+    <h2 class="ui-card-title"><i class="bi bi-table text-primary"></i> {{ t.subject_wise_table }}</h2>
+    <div class="small text-muted">{{ t.status_ab_short }} = {{ t.status_absent }} • — = {{ t.status_pending }}</div>
+  </div>
+  <div class="table-responsive">
+    <table class="table-ssc">
+      <thead>
+        <tr>
+          <th class="sticky-col">{{ t.subject }}</th>
+          {% for ts in test_summaries %}
+            <th class="text-center">
+              {% if not is_teacher_view %}
+                <a href="{% url 'student_test_detail' ts.test.id %}" class="text-decoration-none">{{ ts.title }}</a>
+              {% else %}
+                {{ ts.title }}
+              {% endif %}
+            </th>
+          {% endfor %}
+          <th class="text-center">{{ t.avg_label }}</th>
+          <th class="text-center">{{ t.change_label }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in subject_rows %}
+          <tr>
+            <td class="sticky-col fw-semibold">{{ row.name }}</td>
+            {% for cell in row.cells %}
+              <td class="text-center">
+                {% if cell.status == 'evaluated' %}
+                  <span class="score-pill {{ cell.pct|score_class:support_pct }}">
+                    {{ cell.marks|fmt_num }}/{{ cell.max_marks|fmt_num }}
+                  </span>
+                {% elif cell.status == 'absent' %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ t.status_ab_short }}</span>
+                {% else %}
+                  <span class="text-muted small">—</span>
+                {% endif %}
+              </td>
+            {% endfor %}
+            <td class="text-center">
+              {% if row.avg_pct is not None %}
+                <span class="score-pill {{ row.avg_pct|score_class:support_pct }}">{{ row.avg_pct|floatformat:1 }}%</span>
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+            <td class="text-center">
+              {% if row.delta is not None %}
+                {% if row.delta > 0 %}
+                  <span class="text-success fw-bold small">+{{ row.delta|floatformat:1 }}%</span>
+                {% elif row.delta < 0 %}
+                  <span class="text-warning fw-bold small">{{ row.delta|floatformat:1 }}%</span>
+                {% else %}
+                  <span class="text-muted small">0.0%</span>
+                {% endif %}
+              {% else %}
+                <span class="text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold" style="background:var(--ssc-surface-alt);">
+          <td class="sticky-col">{{ t.total }} / %</td>
+          {% for ts in test_summaries %}
+            <td class="text-center">
+              {% if ts.status == 'evaluated' %}
+                <div>{{ ts.total_obtained|fmt_num }}/{{ ts.max_total|fmt_num }}</div>
+                <div class="small text-primary">{{ ts.percentage|fmt_pct }}</div>
+              {% elif ts.status == 'absent' %}
+                <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.status_absent }}</span>
+              {% elif ts.status == 'partial' %}
+                <span class="badge bg-info-subtle text-info-emphasis">{{ t.status_partial }}</span>
+              {% else %}
+                <span class="text-muted small">{{ t.status_pending }}</span>
+              {% endif %}
+            </td>
+          {% endfor %}
+          <td class="text-center text-primary">{{ overall_avg|fmt_pct }}</td>
+          <td class="text-center">
+            {% if last_delta is not None %}
+              {% if last_delta > 0 %}<span class="text-success">+{{ last_delta|floatformat:1 }}%</span>{% else %}{{ last_delta|floatformat:1 }}%{% endif %}
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+</div>
+
+<!-- Test-wise Result Summary Cards / Table -->
+<div class="ui-card">
+  <div class="ui-card-header">
+    <h2 class="ui-card-title"><i class="bi bi-card-checklist text-primary"></i> {{ t.test_summary_table }}</h2>
+  </div>
+  <div class="table-responsive">
+    <table class="table-ssc">
+      <thead>
+        <tr>
+          <th>{{ t.nav_tests }}</th>
+          <th class="text-center">{{ t.date }}</th>
+          <th class="text-center">{{ t.marks_obtained }}</th>
+          <th class="text-center">{{ t.percentage }}</th>
+          <th class="text-center">{{ t.grade }}</th>
+          <th class="text-center">{{ t.status }}</th>
+          {% if not is_teacher_view %}<th class="text-end">{{ t.actions }}</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for ts in test_summaries %}
+          <tr>
+            <td class="fw-semibold">{{ ts.title }}</td>
+            <td class="text-center small text-muted">{% if ts.test.exam_date %}{{ ts.test.exam_date|date:"d M Y" }}{% else %}—{% endif %}</td>
+            <td class="text-center">
+              {% if ts.status == 'evaluated' or ts.status == 'partial' %}
+                {% if ts.total_obtained is not None %}{{ ts.total_obtained|fmt_num }} / {{ ts.max_total|fmt_num }}{% else %}—{% endif %}
+              {% else %}—{% endif %}
+            </td>
+            <td class="text-center">
+              {% if ts.percentage is not None %}
+                <span class="score-pill {{ ts.percentage|score_class:support_pct }}">{{ ts.percentage|fmt_pct }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td class="text-center small fw-semibold">{{ ts.grade|tr_grade:lang }}</td>
+            <td class="text-center">
+              {% if ts.status == 'evaluated' %}
+                <span class="badge bg-success-subtle text-success-emphasis">{{ t.status_evaluated }}</span>
+              {% elif ts.status == 'absent' %}
+                <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.status_absent }}</span>
+              {% elif ts.status == 'partial' %}
+                <span class="badge bg-info-subtle text-info-emphasis">{{ t.status_partial }}</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.status_pending }}</span>
+              {% endif %}
+            </td>
+            {% if not is_teacher_view %}
+              <td class="text-end">
+                <a href="{% url 'student_test_detail' ts.test.id %}" class="btn btn-sm btn-outline-primary">{{ t.view_details }}</a>
+              </td>
+            {% endif %}
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 5 Chart.js Performance Charts -->
+<h2 class="h5 fw-bold mb-3"><i class="bi bi-bar-chart-fill text-primary me-2"></i>{{ t.performance_charts }}</h2>
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h3 class="ui-card-title mb-3">{{ t.chart_overall_trend }}</h3>
+      <div class="chart-container"><canvas id="studentTrendChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h3 class="ui-card-title mb-3">{{ t.chart_subject_avg }}</h3>
+      <div class="chart-container"><canvas id="studentSubjectChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h3 class="ui-card-title mb-3">{{ t.chart_subject_improvement }}</h3>
+      <div class="chart-container"><canvas id="studentImprovementChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="ui-card h-100 mb-0">
+      <h3 class="ui-card-title mb-3">{{ t.chart_strong_weak }}</h3>
+      <div class="chart-container tall"><canvas id="studentStrengthChart"></canvas></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="ui-card mb-0">
+      <div class="ui-card-header">
+        <h3 class="ui-card-title">{{ t.chart_test_compare }}</h3>
+        {% if chart_data.testOptions %}
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <select id="compareTestA" class="form-select form-select-sm" style="width:auto;">
+              {% for opt in chart_data.testOptions %}
+                <option value="{{ opt.id }}" {% if forloop.first %}selected{% endif %}>{{ opt.title }}</option>
+              {% endfor %}
+            </select>
+            <span class="small text-muted fw-semibold">{{ t.vs }}</span>
+            <select id="compareTestB" class="form-select form-select-sm" style="width:auto;">
+              {% for opt in chart_data.testOptions %}
+                <option value="{{ opt.id }}" {% if forloop.last %}selected{% endif %}>{{ opt.title }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        {% endif %}
+      </div>
+      {% if chart_data.testOptions %}
+        <div class="chart-container"><canvas id="studentCompareChart"></canvas></div>
+      {% else %}
+        <p class="text-muted small mb-0">{{ t.no_data }}</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Teacher Remarks Section -->
+<div class="ui-card mt-3">
+  <div class="ui-card-header">
+    <h2 class="ui-card-title"><i class="bi bi-chat-left-quote-fill text-primary"></i> {{ t.teacher_remarks_heading }}</h2>
+  </div>
+  {% if overall_remark %}
+    <div class="insight-card info mb-3">
+      <div class="small fw-bold text-primary mb-1">{{ t.overall_report_remark }}</div>
+      <div>{{ overall_remark|localized_remark:lang }}</div>
+      {% if overall_remark.teacher %}
+        <div class="small text-muted mt-1">— {{ overall_remark.teacher|localized_name:lang }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+  {% if test_remarks %}
+    <div class="row g-2">
+      {% for rem in test_remarks %}
+        <div class="col-md-6">
+          <div class="p-3 rounded-3 border h-100" style="background:var(--ssc-surface-alt);">
+            <div class="small fw-bold text-muted mb-1">{{ rem.practice_test|localized_title:lang }}</div>
+            <div class="small">{{ rem|localized_remark:lang }}</div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% elif not overall_remark %}
+    <p class="text-muted small mb-0">{{ t.no_remarks_yet }}</p>
+  {% endif %}
+</div>

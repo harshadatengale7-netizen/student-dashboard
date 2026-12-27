@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ test|localized_title:lang }} — {{ t.test_detail_title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ test|localized_title:lang }}</h1>
+    <p class="page-subtitle">{{ student|localized_name:lang }} • {{ t.roll_number }}: {{ student.roll_number }} • {{ t.class_name }} {{ student.class_name }}</p>
+  </div>
+  <a href="{% url 'student_dashboard' %}" class="btn btn-outline-primary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>{{ t.back }}
+  </a>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.marks_obtained }}</div>
+      <div class="kpi-value">
+        {% if result and result.total_obtained is not None %}{{ result.total_obtained|fmt_num }} / {{ result.max_total|fmt_num }}{% else %}—{% endif %}
+      </div>
+    </div>
+    <div class="kpi-icon kpi-blue"><i class="bi bi-calculator"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.percentage }}</div>
+      <div class="kpi-value">{% if result %}{{ result.percentage|fmt_pct }}{% else %}—{% endif %}</div>
+    </div>
+    <div class="kpi-icon kpi-green"><i class="bi bi-percent"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.grade }}</div>
+      <div class="kpi-value" style="font-size:1.15rem;">{% if result %}{{ result.grade|tr_grade:lang }}{% else %}—{% endif %}</div>
+    </div>
+    <div class="kpi-icon kpi-indigo"><i class="bi bi-award-fill"></i></div>
+  </div>
+  <div class="kpi-card">
+    <div>
+      <div class="kpi-label">{{ t.status }}</div>
+      <div class="kpi-value" style="font-size:1.15rem;">{% if result %}{{ result.result_status|tr_status:lang }}{% else %}{{ t.status_pending }}{% endif %}</div>
+    </div>
+    <div class="kpi-icon kpi-sky"><i class="bi bi-info-circle-fill"></i></div>
+  </div>
+</div>
+
+<div class="ui-card">
+  <div class="table-responsive">
+    <table class="table-ssc">
+      <thead>
+        <tr>
+          <th>{{ t.subject }}</th>
+          <th class="text-center">{{ t.max_marks }}</th>
+          <th class="text-center">{{ t.passing_marks }}</th>
+          <th class="text-center">{{ t.marks_obtained }}</th>
+          <th class="text-center">{{ t.percentage }}</th>
+          <th class="text-center">{{ t.status }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+          <tr>
+            <td class="fw-semibold">{{ r.subject|localized_name:lang }}</td>
+            <td class="text-center">{{ r.max_marks|fmt_num }}</td>
+            <td class="text-center text-muted">{{ r.passing_marks|fmt_num }}</td>
+            <td class="text-center fw-bold">
+              {% if r.status == 'evaluated' %}{{ r.marks|fmt_num }}{% else %}—{% endif %}
+            </td>
+            <td class="text-center">
+              {% if r.pct is not None %}
+                <span class="score-pill {{ r.pct|score_class:45 }}">{{ r.pct|fmt_pct }}</span>
+              {% else %}—{% endif %}
+            </td>
+            <td class="text-center">
+              {% if r.status == 'evaluated' %}
+                {% if r.passed %}
+                  <span class="badge bg-success-subtle text-success-emphasis">{{ t.pass }}</span>
+                {% else %}
+                  <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.needs_support }}</span>
+                {% endif %}
+              {% elif r.status == 'absent' %}
+                <span class="badge bg-warning-subtle text-warning-emphasis">{{ t.status_absent }}</span>
+              {% else %}
+                <span class="badge bg-secondary-subtle text-secondary-emphasis">{{ t.status_pending }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

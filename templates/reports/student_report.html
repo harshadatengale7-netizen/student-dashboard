@@ -1,0 +1,287 @@
+{% load i18n_tags %}
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ t.report_title }} - {{ student|localized_name:lang }}</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Nirmala UI", "Noto Sans Devanagari", "Segoe UI", Arial, sans-serif;
+      color: #0f172a;
+      background: {% if is_pdf %}#ffffff{% else %}#f1f5f9{% endif %};
+      margin: 0;
+      padding: {% if is_pdf %}0{% else %}20px{% endif %};
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+    }
+    .btn {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid #1d4ed8;
+      color: #fff;
+      background: #1d4ed8;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .btn.secondary { background: #fff; color: #1d4ed8; }
+    .sheet {
+      max-width: 210mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: {% if is_pdf %}6px 4px{% else %}24px 26px{% endif %};
+      border: {% if is_pdf %}none{% else %}1px solid #cbd5e1{% endif %};
+      border-radius: {% if is_pdf %}0{% else %}10px{% endif %};
+    }
+    .header {
+      border-bottom: 3px solid #1d4ed8;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      text-align: center;
+    }
+    .school-name { font-size: 20px; font-weight: 800; color: #0f294a; margin: 0; }
+    .school-sub { font-size: 11px; color: #475569; margin: 2px 0 6px; }
+    .report-badge {
+      display: inline-block;
+      background: #1d4ed8;
+      color: #fff;
+      padding: 3px 14px;
+      border-radius: 99px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .meta-item .lbl { font-size: 10px; color: #64748b; font-weight: 600; }
+    .meta-item .val { font-size: 12.5px; font-weight: 700; color: #0f172a; }
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .kpi-box {
+      border: 1px solid #dbeafe;
+      background: #eff6ff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .kpi-box .num { font-size: 16px; font-weight: 800; color: #1d4ed8; }
+    .kpi-box .lbl { font-size: 10px; color: #334155; font-weight: 600; }
+    h3.sec {
+      font-size: 13px;
+      color: #0f294a;
+      margin: 12px 0 6px;
+      padding-left: 8px;
+      border-left: 4px solid #1d4ed8;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 12px;
+      font-size: 11px;
+    }
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 5px 6px;
+      text-align: center;
+    }
+    th { background: #0f294a; color: #ffffff; font-weight: 700; }
+    td.left, th.left { text-align: left; }
+    tfoot td { background: #eff6ff; font-weight: 700; }
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+      page-break-inside: avoid;
+    }
+    .chart-box {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 6px;
+    }
+    .chart-title { font-size: 11px; font-weight: 700; text-align: center; color: #334155; margin-bottom: 4px; }
+    .insight-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-left: 4px solid #059669;
+      border-radius: 7px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+    .remarks-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 9px 12px;
+      min-height: 54px;
+      margin-bottom: 24px;
+      page-break-inside: avoid;
+    }
+    .signatures {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 28px;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+    .sig-line {
+      border-top: 1.5px solid #334155;
+      padding-top: 5px;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    .footer-meta {
+      margin-top: 14px;
+      font-size: 9.5px;
+      color: #64748b;
+      text-align: right;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+      .sheet { border: none; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  {% if not is_pdf %}
+  <div class="toolbar">
+    <a href="javascript:history.back()" class="btn secondary">← {{ t.back }}</a>
+    <div>
+      <button onclick="window.print()" class="btn secondary">{{ t.print_report }}</button>
+      <a href="{% if user_role == 'teacher' %}{% url 'teacher_student_report_pdf' student.id %}{% else %}{% url 'student_report_pdf' %}{% endif %}" class="btn">{{ t.download_pdf }}</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="sheet">
+    <div class="header">
+      <div class="school-name">{{ school|localized_name:lang }}</div>
+      <div class="school-sub">{{ school.get_address|default:"" }} {% if school.phone %}• {{ school.phone }}{% endif %}</div>
+      <span class="report-badge">{{ t.report_title }} ({{ student.academic_year.name }})</span>
+    </div>
+
+    <div class="meta-grid">
+      <div class="meta-item"><div class="lbl">{{ t.student_name }}</div><div class="val">{{ student|localized_name:lang }}</div></div>
+      <div class="meta-item"><div class="lbl">{{ t.roll_number }}</div><div class="val">{{ student.roll_number }}</div></div>
+      <div class="meta-item"><div class="lbl">{{ t.class_name }}</div><div class="val">{{ student.class_name }}</div></div>
+      <div class="meta-item"><div class="lbl">{{ t.student_id }}</div><div class="val">{{ student.student_code }}</div></div>
+    </div>
+
+    <div class="kpi-strip">
+      <div class="kpi-box"><div class="num">{{ overall_avg|fmt_pct }}</div><div class="lbl">{{ t.overall_average }}</div></div>
+      <div class="kpi-box"><div class="num">{{ highest_pct|fmt_pct }}</div><div class="lbl">{{ t.highest_test_pct }}</div></div>
+      <div class="kpi-box"><div class="num">{{ latest_pct|fmt_pct }}</div><div class="lbl">{{ t.latest_test_pct }}</div></div>
+      <div class="kpi-box"><div class="num">{{ tests_completed }}/{{ total_tests }}</div><div class="lbl">{{ t.tests_completed }}</div></div>
+    </div>
+
+    <h3 class="sec">{{ t.subject_wise_table }}</h3>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">{{ t.subject }}</th>
+          {% for ts in test_summaries %}<th>{{ ts.title }}</th>{% endfor %}
+          <th>{{ t.avg_label }}</th>
+          <th>{{ t.change_label }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in subject_rows %}
+          <tr>
+            <td class="left"><strong>{{ row.name }}</strong></td>
+            {% for cell in row.cells %}
+              <td>
+                {% if cell.status == 'evaluated' %}{{ cell.marks|fmt_num }}/{{ cell.max_marks|fmt_num }}
+                {% elif cell.status == 'absent' %}{{ t.status_ab_short }}
+                {% else %}—{% endif %}
+              </td>
+            {% endfor %}
+            <td><strong>{{ row.avg_pct|fmt_pct }}</strong></td>
+            <td>{% if row.delta is not None %}{% if row.delta > 0 %}+{% endif %}{{ row.delta|floatformat:1 }}%{% else %}—{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="left">{{ t.total }} / %</td>
+          {% for ts in test_summaries %}
+            <td>
+              {% if ts.status == 'evaluated' %}{{ ts.total_obtained|fmt_num }}/{{ ts.max_total|fmt_num }}<br>{{ ts.percentage|fmt_pct }}
+              {% elif ts.status == 'absent' %}{{ t.status_ab_short }}
+              {% elif ts.status == 'partial' %}{{ t.status_partial }}
+              {% else %}—{% endif %}
+            </td>
+          {% endfor %}
+          <td>{{ overall_avg|fmt_pct }}</td>
+          <td>{% if last_delta is not None %}{% if last_delta > 0 %}+{% endif %}{{ last_delta|floatformat:1 }}%{% else %}—{% endif %}</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="charts-row">
+      <div class="chart-box">
+        <div class="chart-title">{{ t.chart_overall_trend }}</div>
+        {{ line_svg|safe }}
+      </div>
+      <div class="chart-box">
+        <div class="chart-title">{{ t.chart_subject_avg }}</div>
+        {{ bar_svg|safe }}
+      </div>
+    </div>
+
+    <h3 class="sec">{{ t.improvement_analysis }}</h3>
+    <div class="insight-box">
+      <div><strong>{{ t.overall_trend_label }}:</strong> {{ trend_code|tr_trend:lang }} — {{ trend_message }}</div>
+      <div style="margin-top:4px;font-size:11px;">
+        <strong>{{ t.highest_scoring_subject }}:</strong> {% if highest_subject %}{{ highest_subject.name }} ({{ highest_subject.avg_pct|floatformat:1 }}%){% else %}—{% endif %} &nbsp;|&nbsp;
+        <strong>{{ t.most_improved_subject }}:</strong> {% if most_improved %}{{ most_improved.name }} ({% if most_improved.delta > 0 %}+{% endif %}{{ most_improved.delta|floatformat:1 }}%){% else %}—{% endif %} &nbsp;|&nbsp;
+        <strong>{{ t.lowest_scoring_subject }}:</strong> {% if lowest_subject %}{{ lowest_subject.name }} ({{ lowest_subject.avg_pct|floatformat:1 }}%){% else %}—{% endif %}
+      </div>
+    </div>
+
+    <h3 class="sec">{{ t.teacher_remarks_heading }}</h3>
+    <div class="remarks-box">
+      {% if overall_remark %}{{ overall_remark|localized_remark:lang }}{% else %}{{ t.no_remarks_yet }}{% endif %}
+    </div>
+
+    <div class="signatures">
+      <div><div class="sig-line">{{ t.sign_parent }}</div></div>
+      <div><div class="sig-line">{{ t.sign_class_teacher }}</div></div>
+      <div>
+        <div class="sig-line">{{ t.sign_principal }}{% if school.principal_name_en %}<br><span style="font-weight:400;font-size:10px;">{% if lang == 'mr' %}{{ school.principal_name_mr|default:school.principal_name_en }}{% else %}{{ school.principal_name_en }}{% endif %}</span>{% endif %}</div>
+      </div>
+    </div>
+
+    <div class="footer-meta">{{ t.generated_on }}: {{ generated_at|date:"d M Y, H:i" }}</div>
+  </div>
+</body>
+</html>

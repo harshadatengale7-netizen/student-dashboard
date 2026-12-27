@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+{% load i18n_tags %}
+{% block title %}{{ t.tests_management }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ t.tests_management }}</h1>
+    <p class="page-subtitle">{{ t.total_students }}: {{ total_students }}</p>
+  </div>
+  <a href="{% url 'test_create' %}" class="btn btn-primary btn-sm fw-semibold">
+    <i class="bi bi-plus-circle-fill me-1"></i>{{ t.add_test }}
+  </a>
+</div>
+
+<div class="row g-3">
+  {% for row in test_completion_rows %}
+    <div class="col-md-6 col-xl-4">
+      <div class="ui-card h-100 mb-0 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h2 class="h6 fw-bold mb-0">{{ row.title }}</h2>
+            <div class="small text-muted">
+              {% if row.test.exam_date %}{{ row.test.exam_date|date:"d M Y" }}{% else %}—{% endif %}
+              {% if row.test.is_optional %}<span class="badge bg-info-subtle text-info-emphasis ms-1">{{ t.optional }}</span>{% endif %}
+            </div>
+          </div>
+          {% if row.test.is_locked %}
+            <span class="badge bg-secondary-subtle text-secondary-emphasis"><i class="bi bi-lock-fill me-1"></i>{{ t.status_locked }}</span>
+          {% else %}
+            <span class="badge bg-success-subtle text-success-emphasis"><i class="bi bi-unlock-fill me-1"></i>{{ t.status_open }}</span>
+          {% endif %}
+        </div>
+
+        <div class="row g-2 small my-2 text-center">
+          <div class="col-4">
+            <div class="p-2 rounded-2" style="background:var(--ssc-surface-alt);">
+              <div class="fw-bold">{{ row.test.total_max_marks|fmt_num }}</div>
+              <div class="text-muted" style="font-size:0.72rem;">{{ t.max_marks }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-2" style="background:var(--ssc-surface-alt);">
+              <div class="fw-bold text-primary">{{ row.avg_pct|fmt_pct }}</div>
+              <div class="text-muted" style="font-size:0.72rem;">{{ t.class_average }}</div>
+            </div>
+          </div>
+          <div class="col-4">
+            <div class="p-2 rounded-2" style="background:var(--ssc-surface-alt);">
+              <div class="fw-bold text-success">{{ row.evaluated }}/{{ row.total_students }}</div>
+              <div class="text-muted" style="font-size:0.72rem;">{{ t.evaluated_students }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small text-muted mb-1">
+            <span>{{ t.completion_progress }}</span>
+            <span>{{ row.completion_pct|floatformat:0 }}%</span>
+          </div>
+          <div class="progress" style="height:7px;">
+            <div class="progress-bar bg-primary" style="width:{{ row.completion_pct }}%;"></div>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-auto">
+          <a href="{% url 'marks_entry' row.test.id %}" class="btn btn-primary btn-sm flex-grow-1">
+            <i class="bi bi-pencil-square me-1"></i>{{ t.enter_marks }}
+          </a>
+          <a href="{% url 'marks_import' row.test.id %}" class="btn btn-outline-success btn-sm" title="{{ t.nav_import_marks }}">
+            <i class="bi bi-upload"></i>
+          </a>
+          <a href="{% url 'test_edit' row.test.id %}" class="btn btn-outline-secondary btn-sm" title="{{ t.edit_test }}">
+            <i class="bi bi-gear"></i>
+          </a>
+          {% if row.test.is_locked %}
+            <form method="post" action="{% url 'test_reopen' row.test.id %}" class="m-0" onsubmit="return confirm('{{ t.confirm_reopen|escapejs }}');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-warning btn-sm" title="{{ t.reopen_results }}">
+                <i class="bi bi-unlock"></i>
+              </button>
+            </form>
+          {% else %}
+            <form method="post" action="{% url 'test_lock' row.test.id %}" class="m-0" onsubmit="return confirm('{{ t.confirm_lock|escapejs }}');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-dark btn-sm" title="{{ t.lock_results }}">
+                <i class="bi bi-lock"></i>
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
